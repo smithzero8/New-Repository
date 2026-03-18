@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Dashboard — 66207</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #273549;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --warn: #fb923c;
+      --danger: #f87171;
+      --good: #4ade80;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .location-block h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .location-block p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .refresh-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .refresh-btn:hover { background: var(--border); border-color: var(--accent); }
+    .refresh-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    #status-bar {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      min-height: 1.2em;
+    }
+
+    #status-bar.error { color: var(--danger); }
+    #status-bar.loading { color: var(--accent); }
+
+    /* Current conditions hero */
+    .hero {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+    }
+
+    .hero-icon { font-size: 5rem; line-height: 1; }
+
+    .hero-info .temp {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--accent);
+    }
+
+    .hero-info .feels-like {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 0.25rem;
+    }
+
+    .hero-info .condition {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-top: 0.4rem;
+    }
+
+    /* Stat grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .stat-sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* Forecast */
+    .section-title {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 0.75rem;
+    }
+
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .forecast-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.75rem;
+      text-align: center;
+    }
+
+    .forecast-card .day { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .forecast-card .icon { font-size: 2rem; margin: 0.3rem 0; }
+    .forecast-card .hi { font-size: 1rem; font-weight: 700; color: var(--accent); }
+    .forecast-card .lo { font-size: 0.85rem; color: var(--muted); }
+    .forecast-card .precip { font-size: 0.75rem; color: var(--accent2); margin-top: 0.3rem; }
+
+    /* Hourly chart */
+    .hourly-scroll {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.5rem;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .hour-card {
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      text-align: center;
+      min-width: 65px;
+    }
+
+    .hour-card.now { border-color: var(--accent); background: var(--surface2); }
+    .hour-card .htime { font-size: 0.7rem; color: var(--muted); }
+    .hour-card .hicon { font-size: 1.4rem; }
+    .hour-card .htemp { font-size: 0.9rem; font-weight: 700; }
+    .hour-card .hpop { font-size: 0.7rem; color: var(--accent2); }
+
+    /* Skeleton loader */
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface) 25%, var(--surface2) 50%, var(--surface) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 0.4rem;
+      height: 1em;
+    }
+
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 480px) {
+      .hero { grid-template-columns: 1fr; text-align: center; }
+      .hero-icon { font-size: 4rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="location-block">
+    <h1>&#9925; Weather — 66207</h1>
+    <p>Overland Park, Kansas</p>
+  </div>
+  <button class="refresh-btn" id="refreshBtn" onclick="loadWeather()">&#8635; Refresh</button>
+</header>
+
+<div id="status-bar">Loading weather data…</div>
+
+<!-- Hero -->
+<div class="hero" id="hero">
+  <div class="hero-icon" id="heroIcon"><div class="skeleton" style="width:80px;height:80px;border-radius:50%"></div></div>
+  <div class="hero-info">
+    <div class="temp" id="heroTemp"><div class="skeleton" style="width:120px;height:56px"></div></div>
+    <div class="feels-like" id="heroFeels"></div>
+    <div class="condition" id="heroCondition"><div class="skeleton" style="width:160px;height:20px;margin-top:8px"></div></div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid" id="statsGrid">
+  <div class="stat-card"><div class="skeleton" style="height:60px"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px"></div></div>
+  <div class="stat-card"><div class="skeleton" style="height:60px"></div></div>
+</div>
+
+<!-- Hourly -->
+<div class="section-title">Next 24 Hours</div>
+<div class="hourly-scroll" id="hourlyScroll"></div>
+
+<!-- Daily -->
+<div class="section-title">7-Day Forecast</div>
+<div class="forecast-grid" id="forecastGrid"></div>
+
+<footer id="updatedAt"></footer>
+
+<script>
+// Coordinates for ZIP 66207 — Overland Park, KS
+const LAT = 38.9719;
+const LON = -94.6746;
+const TZ = 'America/Chicago';
+
+const WMO_CODES = {
+  0: ['Clear Sky', '☀️'],
+  1: ['Mainly Clear', '🌤️'],
+  2: ['Partly Cloudy', '⛅'],
+  3: ['Overcast', '☁️'],
+  45: ['Foggy', '🌫️'],
+  48: ['Depositing Rime Fog', '🌫️'],
+  51: ['Light Drizzle', '🌦️'],
+  53: ['Drizzle', '🌦️'],
+  55: ['Heavy Drizzle', '🌧️'],
+  61: ['Light Rain', '🌧️'],
+  63: ['Rain', '🌧️'],
+  65: ['Heavy Rain', '🌧️'],
+  71: ['Light Snow', '🌨️'],
+  73: ['Snow', '❄️'],
+  75: ['Heavy Snow', '❄️'],
+  77: ['Snow Grains', '🌨️'],
+  80: ['Light Showers', '🌦️'],
+  81: ['Showers', '🌧️'],
+  82: ['Violent Showers', '⛈️'],
+  85: ['Snow Showers', '🌨️'],
+  86: ['Heavy Snow Showers', '❄️'],
+  95: ['Thunderstorm', '⛈️'],
+  96: ['Thunderstorm w/ Hail', '⛈️'],
+  99: ['Thunderstorm w/ Heavy Hail', '⛈️'],
+};
+
+function wmo(code) {
+  return WMO_CODES[code] ?? ['Unknown', '🌡️'];
+}
+
+function windDir(deg) {
+  const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+function uvLabel(uv) {
+  if (uv <= 2) return ['Low', 'var(--good)'];
+  if (uv <= 5) return ['Moderate', 'var(--accent)'];
+  if (uv <= 7) return ['High', 'var(--warn)'];
+  if (uv <= 10) return ['Very High', 'var(--danger)'];
+  return ['Extreme', '#c026d3'];
+}
+
+function formatHour(isoStr) {
+  const d = new Date(isoStr);
+  const h = d.getHours();
+  if (h === 0) return '12 AM';
+  if (h === 12) return '12 PM';
+  return h > 12 ? `${h-12} PM` : `${h} AM`;
+}
+
+function dayName(isoDate, i) {
+  if (i === 0) return 'Today';
+  if (i === 1) return 'Tomorrow';
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  return days[new Date(isoDate + 'T12:00:00').getDay()];
+}
+
+function stat(label, value, sub = '', color = 'var(--text)') {
+  return `<div class="stat-card">
+    <div class="stat-label">${label}</div>
+    <div class="stat-value" style="color:${color}">${value}</div>
+    ${sub ? `<div class="stat-sub">${sub}</div>` : ''}
+  </div>`;
+}
+
+async function loadWeather() {
+  const btn = document.getElementById('refreshBtn');
+  const statusBar = document.getElementById('status-bar');
+
+  btn.disabled = true;
+  statusBar.className = 'loading';
+  statusBar.textContent = 'Fetching live data…';
+
+  const params = new URLSearchParams({
+    latitude: LAT,
+    longitude: LON,
+    timezone: TZ,
+    current: [
+      'temperature_2m','apparent_temperature','relative_humidity_2m',
+      'precipitation','weather_code','wind_speed_10m','wind_direction_10m',
+      'uv_index','surface_pressure','visibility','is_day'
+    ].join(','),
+    hourly: [
+      'temperature_2m','weather_code','precipitation_probability'
+    ].join(','),
+    daily: [
+      'weather_code','temperature_2m_max','temperature_2m_min',
+      'precipitation_sum','precipitation_probability_max','sunrise','sunset'
+    ].join(','),
+    temperature_unit: 'fahrenheit',
+    wind_speed_unit: 'mph',
+    precipitation_unit: 'inch',
+    forecast_days: 7,
+  });
+
+  try {
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    render(data);
+    statusBar.className = '';
+    statusBar.textContent = '';
+    document.getElementById('updatedAt').textContent =
+      `Data from Open-Meteo · Updated ${new Date().toLocaleTimeString()}`;
+  } catch (err) {
+    statusBar.className = 'error';
+    statusBar.textContent = `Error loading weather: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function render(data) {
+  const c = data.current;
+  const isDay = c.is_day;
+  const [condText, condIcon] = wmo(c.weather_code);
+
+  // Hero
+  document.getElementById('heroIcon').textContent = condIcon;
+  document.getElementById('heroTemp').textContent = `${Math.round(c.temperature_2m)}°F`;
+  document.getElementById('heroFeels').textContent =
+    `Feels like ${Math.round(c.apparent_temperature)}°F`;
+  document.getElementById('heroCondition').textContent = condText;
+
+  // Stats
+  const [uvText, uvColor] = uvLabel(c.uv_index ?? 0);
+  const visibilityMi = c.visibility != null ? (c.visibility / 1609.34).toFixed(1) : '—';
+
+  document.getElementById('statsGrid').innerHTML =
+    stat('Humidity', `${c.relative_humidity_2m}%`, 'Relative humidity') +
+    stat('Wind', `${Math.round(c.wind_speed_10m)} mph`,
+      `Direction: ${windDir(c.wind_direction_10m)} (${c.wind_direction_10m}°)`) +
+    stat('Precipitation', `${c.precipitation}"`, 'Current hour') +
+    stat('Pressure', `${c.surface_pressure} hPa`, 'Surface') +
+    stat('UV Index', `${c.uv_index ?? '—'}`, uvText, uvColor) +
+    stat('Visibility', `${visibilityMi} mi`, '');
+
+  // Hourly — next 24h from current hour
+  const nowHour = new Date().getHours();
+  const hourly = data.hourly;
+  const hourCards = [];
+
+  // find index closest to now
+  let startIdx = 0;
+  for (let i = 0; i < hourly.time.length; i++) {
+    const h = new Date(hourly.time[i]).getHours();
+    const d = new Date(hourly.time[i]);
+    const n = new Date();
+    if (d >= new Date(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours())) {
+      startIdx = i;
+      break;
+    }
+  }
+
+  for (let i = startIdx; i < Math.min(startIdx + 24, hourly.time.length); i++) {
+    const isNow = i === startIdx;
+    const [, icon] = wmo(hourly.weather_code[i]);
+    const pop = hourly.precipitation_probability[i] ?? 0;
+    hourCards.push(`
+      <div class="hour-card ${isNow ? 'now' : ''}">
+        <div class="htime">${isNow ? 'Now' : formatHour(hourly.time[i])}</div>
+        <div class="hicon">${icon}</div>
+        <div class="htemp">${Math.round(hourly.temperature_2m[i])}°</div>
+        ${pop > 0 ? `<div class="hpop">💧${pop}%</div>` : '<div class="hpop">&nbsp;</div>'}
+      </div>`);
+  }
+  document.getElementById('hourlyScroll').innerHTML = hourCards.join('');
+
+  // Daily forecast
+  const daily = data.daily;
+  const forecastCards = daily.time.map((date, i) => {
+    const [, icon] = wmo(daily.weather_code[i]);
+    const pop = daily.precipitation_probability_max[i] ?? 0;
+    return `<div class="forecast-card">
+      <div class="day">${dayName(date, i)}</div>
+      <div class="icon">${icon}</div>
+      <div class="hi">${Math.round(daily.temperature_2m_max[i])}°</div>
+      <div class="lo">${Math.round(daily.temperature_2m_min[i])}°</div>
+      ${pop > 0 ? `<div class="precip">💧 ${pop}%</div>` : ''}
+    </div>`;
+  });
+  document.getElementById('forecastGrid').innerHTML = forecastCards.join('');
+}
+
+// Auto-refresh every 10 minutes
+loadWeather();
+setInterval(loadWeather, 10 * 60 * 1000);
+</script>
+</body>
+</html>
