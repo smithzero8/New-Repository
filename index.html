@@ -320,6 +320,10 @@ function formatHour(isoStr) {
   return h > 12 ? `${h-12} PM` : `${h} AM`;
 }
 
+function formatTime(isoStr) {
+  return new Date(isoStr).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 function dayName(isoDate, i) {
   if (i === 0) return 'Today';
   if (i === 1) return 'Tomorrow';
@@ -405,7 +409,9 @@ function render(data) {
     stat('Precipitation', `${c.precipitation}"`, 'Current hour') +
     stat('Pressure', `${c.surface_pressure} hPa`, 'Surface') +
     stat('UV Index', `${c.uv_index ?? '—'}`, uvText, uvColor) +
-    stat('Visibility', `${visibilityMi} mi`, '');
+    stat('Visibility', `${visibilityMi} mi`, '') +
+    stat('Sunrise', formatTime(data.daily.sunrise[0]), 'Today', 'var(--warn)') +
+    stat('Sunset', formatTime(data.daily.sunset[0]), 'Today', 'var(--accent2)');
 
   // Hourly — next 24h from current hour
   const nowHour = new Date().getHours();
